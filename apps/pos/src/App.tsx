@@ -105,48 +105,37 @@ function buildReceiptHtml(data: ReceiptData, language: Language): string {
   const finalReceipt = Boolean(data.checkedOutAt);
   const label = (en: string, arabic: string) => ar ? arabic : en;
   const row = (name: string, value: string) => '<div class="row"><span>' + name + '</span><strong>' + value + '</strong></div>';
-  const amount = (name: string, value: number) => row(name, escapeReceipt(money(value, language)));
-  const date = (value: string) => escapeReceipt(new Date(value).toLocaleString(ar ? "ar-EG" : "en-EG"));
+  const date = (value: string) => escapeReceipt(new Date(value).toLocaleString(ar ? "ar-EG" : "en-EG", { dateStyle: "short", timeStyle: "short" }));
+  const amountText = (value: number) => escapeReceipt(money(value, language));
   let html = '<!doctype html><html lang="' + (ar ? "ar" : "en") + '" dir="' + (ar ? "rtl" : "ltr") + '"><head><meta charset="utf-8"><title>Secret Kids Club Receipt</title>';
-  html += '<style>@page{size:80mm auto;margin:3mm}*{box-sizing:border-box}body{margin:0;font:12px/1.45 Arial,Tahoma,sans-serif;color:#171717}.receipt{width:74mm;margin:auto;padding:2mm}.head{text-align:center;border-bottom:2px dashed #555;padding-bottom:10px;margin-bottom:8px}h1{font-size:18px;margin:0 0 3px;color:#b91c45}h2{font-size:14px;margin:5px 0}.sub{font-size:10px;color:#444}.row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dotted #ddd;align-items:flex-start}.row span{color:#444;max-width:48%}.row strong{text-align:end;max-width:58%;overflow-wrap:anywhere}.section{font-weight:700;margin:10px 0 3px;color:#b91c45}.total{margin-top:7px;padding:8px;background:#fff0f4;border:1px solid #f2b8c8;border-radius:6px;font-size:14px}.foot{text-align:center;border-top:2px dashed #555;margin-top:12px;padding-top:8px;font-size:10px}@media screen{body{background:#eee;padding:12px}.receipt{background:white;padding:10px;box-shadow:0 2px 14px #0002}}</style></head><body><main class="receipt">';
+  html += '<style>@page{size:80mm auto;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{width:80mm;margin:0;padding:0;background:#fff;color:#000}body{font:12px/1.25 Tahoma,Arial,sans-serif;font-weight:500}.receipt{width:78mm;margin:0 auto;padding:1mm;color:#000}.head{text-align:center;border-bottom:1px dashed #000;padding-bottom:5px;margin-bottom:4px}h1{font-size:17px;line-height:1.2;font-weight:800;margin:0 0 2px;color:#000}h2{font-size:12px;line-height:1.2;font-weight:700;margin:3px 0;color:#000}.sub{font-size:10px;line-height:1.2;color:#000;font-weight:600}.row{display:flex;justify-content:space-between;gap:5px;padding:2px 0;border-bottom:1px dotted #777;align-items:flex-start;color:#000}.row span{color:#000;max-width:48%;font-weight:500}.row strong{text-align:end;max-width:58%;overflow-wrap:anywhere;color:#000;font-weight:700}.section{font-size:11px;line-height:1.2;font-weight:800;margin:5px 0 2px;color:#000}.total{margin-top:4px;padding:4px 0;border-top:1px solid #000;border-bottom:1px solid #000;font-size:13px;font-weight:800;color:#000}.total span,.total strong{color:#000;font-weight:800}.foot{text-align:center;border-top:1px dashed #000;margin-top:6px;padding-top:4px;font-size:10px;line-height:1.25;color:#000;font-weight:600}@media print{html,body{width:80mm;margin:0;padding:0}.receipt{width:78mm;margin:0 auto;padding:1mm;box-shadow:none}}@media screen{body{background:#eee;padding:8px}.receipt{background:#fff;padding:2mm;box-shadow:0 1px 8px #0002}}</style></head><body><main class="receipt">';
   html += '<header class="head"><h1>' + escapeReceipt(data.venueName || "Secret Kids Club") + '</h1>';
-  if (data.venueAddress) html += '<div class="sub">' + escapeReceipt(data.venueAddress) + '</div>';
-  html += '<div class="sub">' + label("Phone", "تليفون") + ': ' + escapeReceipt(data.venuePhone || "01122799113") + '</div><h2>' + label("VISIT RECEIPT", "إيصال زيارة طفل") + '</h2>';
+  html += '<div class="sub">' + label("Phone", "تليفون") + ': ' + escapeReceipt(data.venuePhone || "01122799113") + '</div>';
+  html += '<h2>' + label("VISIT RECEIPT", "إيصال زيارة طفل") + '</h2>';
   html += '<div class="sub">' + label("Receipt No.", "رقم الإيصال") + ': SKC-' + data.visitNumber + '-' + (finalReceipt ? "OUT" : "IN") + '-' + Date.now().toString().slice(-6) + '</div></header>';
-  html += '<div class="section">' + label("Visit details", "بيانات الزيارة") + '</div>';
-  html += row(label("Visit number", "رقم الزيارة"), String(data.visitNumber));
-  html += row(label("Visit date", "تاريخ الزيارة"), date(data.checkedInAt));
-  html += row(label("Guardian", "اسم المرافق"), escapeReceipt(data.guardianName));
-  html += row(label("Guardian phone", "تليفون المرافق"), escapeReceipt(data.guardianPhone));
+  html += '<div class="section">' + label("Visit", "بيانات الزيارة") + '</div>';
+  html += row(label("Guardian", "المرافق"), escapeReceipt(data.guardianName));
   if (data.children?.length) {
-    html += row(label("Children count", "عدد الأطفال"), String(data.children.length));
     for (const child of data.children) {
-      html += row(escapeReceipt(child.name), escapeReceipt(formatDuration(child.bookedMinutes, language)) + " · " + escapeReceipt(money(child.baseAmountMinor, language)));
-      for (const extension of child.extensions || []) html += row(label("Extension", "تمديد"), escapeReceipt(formatDuration(extension.minutes, language)) + " · " + escapeReceipt(money(extension.amountMinor, language)));
-      if ((child.discountAmountMinor || 0)>0) html += row(label("Child discount","خصم الطفل"),escapeReceipt(money(child.discountAmountMinor || 0,language)));
-      if ((child.overtimeAmountMinor || 0)>0) html += row(label("Child overtime","إضافي الطفل"),escapeReceipt(money(child.overtimeAmountMinor || 0,language)));
+      html += row(escapeReceipt(child.name), escapeReceipt(formatDuration(child.bookedMinutes, language)));
     }
-  } else html += row(label("Child", "اسم الطفل"), escapeReceipt(data.childName));
-  html += row(label("Check-in", "وقت الدخول"), date(data.checkedInAt));
-  if (!finalReceipt && data.expectedCheckoutAt) html += row(label("Expected check-out", "وقت الخروج المتوقع"), date(data.expectedCheckoutAt));
-  if (finalReceipt) html += row(label("Check-out", "وقت الخروج"), date(data.checkedOutAt || ""));
-  html += row(label("Booked duration", "المدة المحجوزة"), escapeReceipt(formatDuration(data.bookedMinutes, language)));
-  // Actual elapsed duration is intentionally not shown on the customer receipt.
-  html += '<div class="section">' + label("Payment details", "تفاصيل الحساب") + '</div>';
-  if (data.paymentMethod) { const methodNames:Record<string,string>={cash:"Cash",instapay:"InstaPay",wallet:"E-Wallet",visa:"Visa",other:"Other"}; const displayMethods=data.paymentMethod.split(",").map(method=>methodNames[method.trim()]||method.trim()).join(", "); html += row(label("Payment method", "طريقة الدفع"), escapeReceipt(displayMethods)); }
-  if (data.children?.length) {
-    html += amount(label("Children subtotal", "إجمالي أسعار الأطفال"), data.children.reduce((sum, child) => sum + child.baseAmountMinor, 0));
-    const extensionTotal = data.children.reduce((sum, child) => sum + (child.extensions || []).reduce((part, extension) => part + extension.amountMinor, 0), 0);
-    if (extensionTotal > 0) html += amount(label("Extensions total", "إجمالي التمديدات"), extensionTotal);
-    html += amount(label("Total discount", "إجمالي الخصم"), data.children.reduce((sum, child) => sum + child.discountAmountMinor, 0));
   } else {
-    html += amount(label("Base price", "السعر الأساسي"), data.baseAmountMinor);
-    html += amount(label("Discount", "الخصم"), data.discountAmountMinor);
+    html += row(label("Child", "الطفل"), escapeReceipt(data.childName));
+    html += row(label("Duration", "المدة"), escapeReceipt(formatDuration(data.bookedMinutes, language)));
   }
-  if (finalReceipt) { html += row(label("Overtime duration", "مدة الوقت الإضافي"), escapeReceipt(formatDuration(data.overtimeMinutes || 0, language))); html += amount(label(data.overtimeWaived ? "Overtime amount waived" : "Overtime amount", data.overtimeWaived ? "قيمة الإضافي المعفاة" : "قيمة الوقت الإضافي"), data.overtimeAmountMinor || 0); if (data.overtimeWaived) html += row(label("Waiver reason", "سبب الإعفاء"), escapeReceipt(data.overtimeWaiverReason || "")); }
-  html += '<div class="row total"><span>' + label(finalReceipt ? "FINAL TOTAL" : "ENTRY AMOUNT COLLECTED", finalReceipt ? "الإجمالي النهائي" : "المبلغ المحصل عند الدخول") + '</span><strong>' + escapeReceipt(money(finalReceipt ? (data.totalAmountMinor || 0) : (data.baseAmountMinor - data.discountAmountMinor), language)) + '</strong></div>';
-  html += '<div class="section">' + label("Receipt details", "بيانات الإيصال") + '</div>' + row(label("Issued by", "مُصدر الإيصال"), escapeReceipt(data.issuer || label("Cashier", "الكاشير")));
-  html += '<footer class="foot">' + label("Thank you for visiting! ❤️", "نورتونا في Secret Kids Club ❤️") + '<br>' + label("We loved having you. See you again soon! 🎈", "اتبسطنا بوجودكم، ومستنيينكم تنورونا تاني قريب! 🎈") + '</footer></main></body></html>';
+  html += row(label("Check-in", "الدخول"), date(data.checkedInAt));
+  if (finalReceipt) html += row(label("Check-out", "الخروج"), date(data.checkedOutAt || ""));
+  if (data.paymentMethod) {
+    const methodNames:Record<string,string>={cash:label("Cash","كاش"),instapay:"InstaPay",wallet:label("E-Wallet","محفظة"),visa:label("Visa","فيزا"),other:label("Other","أخرى")};
+    const displayMethods=data.paymentMethod.split(",").map(method=>methodNames[method.trim()]||method.trim()).join(", ");
+    html += row(label("Payment", "الدفع"), escapeReceipt(displayMethods));
+  }
+  if (finalReceipt && ((data.overtimeMinutes || 0) > 0 || data.overtimeWaived)) {
+    html += row(label("Overtime", "وقت إضافي"), escapeReceipt(formatDuration(data.overtimeMinutes || 0, language)));
+    html += row(label(data.overtimeWaived ? "Waived" : "Overtime fee", data.overtimeWaived ? "معفى" : "قيمة الإضافي"), amountText(data.overtimeAmountMinor || 0));
+  }
+  html += '<div class="row total"><span>' + label(finalReceipt ? "TOTAL" : "PAID", finalReceipt ? "الإجمالي" : "المدفوع") + '</span><strong>' + amountText(finalReceipt ? (data.totalAmountMinor || 0) : (data.baseAmountMinor - data.discountAmountMinor)) + '</strong></div>';
+  html += '<footer class="foot">' + label("Thank you for visiting! ❤️", "نورتونا في Secret Kids Club ❤️") + '</footer></main></body></html>';
   return html;
 }
 function readHourlyRate(json: string): number | null {
